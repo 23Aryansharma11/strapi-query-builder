@@ -1,17 +1,564 @@
 ---
-
+import '../styles/global.css';
 ---
 
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
+    <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <title>Strapi Deep Populate & Filter Builder</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+        <style is:global>
+            /* Hide scrollbar for Chrome, Safari and Opera */
+            .no-scrollbar::-webkit-scrollbar {
+                display: none;
+            }
+            /* Hide scrollbar for IE, Edge and Firefox */
+            .no-scrollbar {
+                -ms-overflow-style: none;  /* IE and Edge */
+                scrollbar-width: none;  /* Firefox */
+            }
+        </style>
+    </head>
+    <body class="bg-strapi-deep min-h-screen text-strapi-text">
+        <header class="top-0 z-50 sticky flex justify-between items-center bg-strapi-deep/80 backdrop-blur-md px-6 md:px-12 py-4 border-strapi-border border-b">
+            <div class="flex items-center gap-3">
+                <div class="flex justify-center items-center bg-strapi-purple rounded-lg w-8 h-8 font-bold text-white text-xl">S</div>
+                <h1 class="font-bold text-white text-xl tracking-tight">Strapi Query Builder</h1>
+            </div>
+            <div class="hidden md:block font-medium text-strapi-gray text-sm">
+                v4/v5 Query Generator
+            </div>
+        </header>
+
+        <main class="mx-auto p-6 md:p-12 max-w-7xl">
+            <div class="gap-8 grid grid-cols-1 lg:grid-cols-12">
+                <div class="space-y-6 lg:col-span-8">
+                    
+                    <section class="bg-strapi-surface shadow-xl p-6 border border-strapi-border rounded-xl">
+                        <h2 class="flex items-center gap-2 mb-4 font-semibold text-white text-lg">
+                            <span class="bg-strapi-purple rounded-full w-1.5 h-1.5"></span>
+                            Configuration
+                        </h2>
+                        <div class="space-y-4">
+                            <div>
+                                <label for="base-url" class="block mb-1.5 font-medium text-strapi-gray text-sm">Base Endpoint URL</label>
+                                <input 
+                                    type="text" 
+                                    id="base-url" 
+                                    placeholder="https://api.mydomain.com/api/static-pages"
+                                    class="bg-strapi-deep px-4 py-2.5 border border-strapi-border focus:border-strapi-purple rounded-lg focus:outline-none focus:ring-2 focus:ring-strapi-purple/50 w-full text-white placeholder:text-strapi-gray/50 transition-all"
+                                />
+                            </div>
+                            <div>
+                                <label for="json-input" class="block flex justify-between mb-1.5 font-medium text-strapi-gray text-sm">
+                                    <span>Sample JSON Response</span>
+                                </label>
+                                <textarea 
+                                    id="json-input" 
+                                    rows="10" 
+                                    placeholder='{ "data": { "id": 1, "attributes": { ... } } }'
+                                    class="bg-strapi-deep px-4 py-2.5 border border-strapi-border focus:border-strapi-purple rounded-lg focus:outline-none focus:ring-2 focus:ring-strapi-purple/50 w-full font-mono text-white placeholder:text-strapi-gray/50 text-sm transition-all no-scrollbar"
+                                ></textarea>
+                                <p id="json-error" class="hidden mt-2 font-medium text-red-400 text-xs"></p>
+                            </div>
+                            <button 
+                                id="generate-btn"
+                                class="bg-strapi-purple hover:bg-strapi-purple-hover shadow-lg shadow-strapi-purple/20 py-3 rounded-lg w-full font-semibold text-white active:scale-[0.98] transition-all"
+                            >
+                                Generate Builder
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="bg-strapi-surface shadow-xl p-6 border border-strapi-border rounded-xl">
+                        <h2 class="flex items-center gap-2 mb-4 font-semibold text-white text-lg">
+                            <span class="bg-strapi-purple rounded-full w-1.5 h-1.5"></span>
+                            Filters (Optional)
+                        </h2>
+                        <div class="space-y-4">
+                            <div id="filters-list" class="empty:hidden space-y-2">
+                                </div>
+                            <div class="flex sm:flex-row flex-col items-start gap-2">
+                                <input 
+                                    type="text" 
+                                    id="filter-field" 
+                                    placeholder="Field (e.g. Slug)" 
+                                    class="flex-1 bg-strapi-deep px-3 py-2 border border-strapi-border focus:border-strapi-purple rounded-lg focus:outline-none focus:ring-1 focus:ring-strapi-purple w-full text-white text-sm" 
+                                />
+                                <select id="filter-operator" class="bg-strapi-deep px-3 py-2 border border-strapi-border focus:border-strapi-purple rounded-lg focus:outline-none focus:ring-1 focus:ring-strapi-purple w-full sm:w-auto text-white text-sm">
+                                    <option value="$eq">$eq (Equals)</option>
+                                    <option value="$ne">$ne (Not Equal)</option>
+                                    <option value="$contains">$contains</option>
+                                    <option value="$in">$in (List)</option>
+                                    <option value="$null">$null</option>
+                                    <option value="$notNull">$notNull</option>
+                                </select>
+                                <input 
+                                    type="text" 
+                                    id="filter-value" 
+                                    placeholder="Value" 
+                                    class="flex-1 bg-strapi-deep px-3 py-2 border border-strapi-border focus:border-strapi-purple rounded-lg focus:outline-none focus:ring-1 focus:ring-strapi-purple w-full text-white text-sm" 
+                                />
+                                <button 
+                                    id="add-filter-btn" 
+                                    class="px-4 py-2 bg-strapi-border/50 hover:bg-strapi-border rounded-lg w-full sm:w-auto font-medium text-white text-sm whitespace-nowrap transition-colors"
+                                >
+                                    Add Filter
+                                </button>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section id="tree-section" class="hidden transition-opacity duration-500">
+                        <div class="bg-strapi-surface shadow-xl p-6 border border-strapi-border rounded-xl">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="flex items-center gap-2 font-semibold text-white text-lg">
+                                    <span class="bg-strapi-purple rounded-full w-1.5 h-1.5"></span>
+                                    Select Fields & Relations
+                                </h2>
+                                <button id="expand-all-btn" class="font-medium text-strapi-purple hover:text-strapi-purple-hover text-xs hover:underline underline-offset-4">
+                                    Expand All
+                                </button>
+                            </div>
+                            <div id="tree-container" class="space-y-1 bg-strapi-deep p-4 border border-strapi-border rounded-lg overflow-x-auto">
+                                </div>
+                        </div>
+                    </section>
+                </div>
+
+                <div class="lg:col-span-4">
+                    <div class="top-24 sticky space-y-4">
+                        <div class="bg-strapi-surface shadow-xl p-6 border border-strapi-border rounded-xl">
+                            <h2 class="flex items-center gap-2 mb-4 font-semibold text-white text-lg">
+                                <span class="bg-strapi-purple rounded-full w-1.5 h-1.5"></span>
+                                Live Output
+                            </h2>
+                            <div class="relative bg-strapi-deep p-4 border border-strapi-border rounded-lg">
+                                <code id="output-url" class="block min-h-[4rem] font-mono text-strapi-gray text-xs break-all leading-relaxed">
+                                    Enter base URL, JSON, or add filters to see the result
+                                </code>
+                                <button 
+                                    id="copy-btn"
+                                    class="flex justify-center items-center gap-2 mt-4 py-2 bg-strapi-border/30 hover:bg-strapi-border/60 rounded-md w-full text-white text-sm transition-all"
+                                >
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                    Copy URL
+                                </button>
+                            </div>
+                        </div>
+                        <div id="copy-toast" class="hidden bg-emerald-500/20 px-4 py-2 border border-emerald-500/30 rounded-lg text-emerald-400 text-sm text-center transition-opacity duration-300">
+                            URL Copied to Clipboard!
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script type="module">
+            import qs from 'https://esm.sh/qs@6.11.2';
+
+            const baseUrlInput = document.getElementById('base-url');
+            const jsonInput = document.getElementById('json-input');
+            const jsonError = document.getElementById('json-error');
+            const generateBtn = document.getElementById('generate-btn');
+            
+            const filterField = document.getElementById('filter-field');
+            const filterOperator = document.getElementById('filter-operator');
+            const filterValue = document.getElementById('filter-value');
+            const addFilterBtn = document.getElementById('add-filter-btn');
+            const filtersList = document.getElementById('filters-list');
+
+            const treeSection = document.getElementById('tree-section');
+            const treeContainer = document.getElementById('tree-container');
+            const outputUrl = document.getElementById('output-url');
+            const copyBtn = document.getElementById('copy-btn');
+            const copyToast = document.getElementById('copy-toast');
+            const expandAllBtn = document.getElementById('expand-all-btn');
+
+            let selectedPaths = new Set();
+            let activeFilters = [];
+            let schemaByPath = {};
+            let pathOrderCounter = 0; 
+
+            // --- FILTER LOGIC ---
+            function renderFilters() {
+                filtersList.innerHTML = '';
+                activeFilters.forEach((filter, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center gap-2 bg-strapi-deep border border-strapi-border p-2 px-3 rounded-lg text-sm';
+                    
+                    const textSpan = document.createElement('div');
+                    textSpan.className = 'flex-1';
+                    textSpan.innerHTML = `<span class="font-semibold text-strapi-purple">${filter.field}</span> <span class="text-strapi-gray text-xs">${filter.operator}</span> <span class="text-white">"${filter.value}"</span>`;
+                    
+                    const removeBtn = document.createElement('button');
+                    removeBtn.className = 'text-strapi-gray hover:text-red-400 font-bold px-2 py-0.5 rounded transition-colors';
+                    removeBtn.innerHTML = '×';
+                    removeBtn.onclick = () => {
+                        activeFilters.splice(index, 1);
+                        renderFilters();
+                        updateOutput();
+                    };
+
+                    row.appendChild(textSpan);
+                    row.appendChild(removeBtn);
+                    filtersList.appendChild(row);
+                });
+            }
+
+            addFilterBtn.addEventListener('click', () => {
+                const field = filterField.value.trim();
+                const operator = filterOperator.value;
+                const value = filterValue.value.trim();
+
+                if (field) {
+                    activeFilters.push({ field, operator, value });
+                    filterField.value = '';
+                    filterValue.value = '';
+                    renderFilters();
+                    updateOutput();
+                }
+            });
+
+            function buildFiltersObject() {
+                const result = {};
+                activeFilters.forEach(f => {
+                    const parts = f.field.split('.');
+                    let current = result;
+                    
+                    for (let i = 0; i < parts.length - 1; i++) {
+                        if (!current[parts[i]]) current[parts[i]] = {};
+                        current = current[parts[i]];
+                    }
+                    
+                    const lastPart = parts[parts.length - 1];
+                    if (!current[lastPart]) current[lastPart] = {};
+                    
+                    let parsedValue = f.value;
+                    if (f.operator === '$in' && parsedValue.includes(',')) {
+                        parsedValue = parsedValue.split(',').map(s => s.trim());
+                    }
+
+                    current[lastPart][f.operator] = parsedValue;
+                });
+                return Object.keys(result).length > 0 ? { filters: result } : {};
+            }
+
+            // --- TREE LOGIC ---
+            function isPopulatePath(val) {
+                if (Array.isArray(val)) {
+                    return val.length > 0 && typeof val[0] === 'object' && val[0] !== null;
+                }
+                return typeof val === 'object' && val !== null && !Array.isArray(val);
+            }
+
+            function parseJsonToSchema(data, path = '') {
+                if (!data || typeof data !== 'object') return;
+
+                let target = data.data?.attributes || data.data || data.attributes || data;
+                
+                if (Array.isArray(target)) {
+                    target.forEach(item => parseJsonToSchema(item, path));
+                    return;
+                }
+
+                if (target && target.attributes) {
+                    target = target.attributes;
+                }
+
+                if (!target || typeof target !== 'object') return;
+                
+                Object.entries(target).forEach(([key, value]) => {
+                    if (['createdAt', 'updatedAt', 'publishedAt', 'id', 'documentId', '__component', 'provider'].includes(key)) return;
+
+                    const currentPath = path ? `${path}.${key}` : key;
+                    const isPop = isPopulatePath(value);
+                    
+                    if (!schemaByPath[currentPath]) {
+                        schemaByPath[currentPath] = {
+                            name: key,
+                            isPopulate: isPop,
+                            hasChildren: false,
+                            order: pathOrderCounter++ 
+                        };
+                    } else if (isPop) {
+                        schemaByPath[currentPath].isPopulate = true;
+                    }
+                    
+                    if (isPop) {
+                        const subItems = Array.isArray(value) ? value : [value];
+                        subItems.forEach(subItem => {
+                            const subTarget = subItem?.data?.attributes || subItem?.data || subItem?.attributes || subItem;
+                            if (subTarget && typeof subTarget === 'object') {
+                                schemaByPath[currentPath].hasChildren = true;
+                                parseJsonToSchema(subTarget, currentPath);
+                            }
+                        });
+                    }
+                });
+            }
+
+            function renderTree(path = '', container, depth = 0) {
+                const keys = Object.keys(schemaByPath).filter(k => {
+                    const parts = k.split('.');
+                    return path ? (parts.length === path.split('.').length + 1 && k.startsWith(path + '.')) : parts.length === 1;
+                });
+
+                if (keys.length === 0 && path === '') {
+                    container.innerHTML = '<p class="text-strapi-gray text-sm italic">No data fields found in JSON.</p>';
+                    return;
+                }
+
+                keys.forEach(key => {
+                    const node = schemaByPath[key];
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'tree-node';
+                    
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center gap-2 py-1 group';
+                    item.style.paddingLeft = `${depth * 1.5}rem`;
+
+                    if (node.hasChildren) {
+                        const chevron = document.createElement('button');
+                        chevron.className = 'w-5 h-5 flex items-center justify-center text-strapi-gray/50 hover:text-strapi-purple transition-all duration-200 transform-gpu cursor-pointer';
+                        chevron.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
+                        
+                        chevron.onclick = (e) => {
+                            e.stopPropagation();
+                            const childrenContainer = wrapper.querySelector('.children-container');
+                            const isHidden = childrenContainer.classList.toggle('hidden');
+                            chevron.style.transform = isHidden ? 'rotate(0deg)' : 'rotate(90deg)';
+                        };
+                        item.appendChild(chevron);
+                    } else {
+                        const spacer = document.createElement('div');
+                        spacer.className = 'w-5';
+                        item.appendChild(spacer);
+                    }
+
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center gap-3 cursor-pointer flex-1';
+                    
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    
+                    // Added a data-path attribute so we can find this exact DOM element later
+                    checkbox.dataset.path = key;
+                    
+                    checkbox.className = 'w-4 h-4 rounded text-strapi-purple bg-strapi-deep border-strapi-border focus:ring-strapi-purple accent-strapi-purple cursor-pointer shadow-sm';
+                    checkbox.checked = selectedPaths.has(key);
+                    
+                    checkbox.onchange = (e) => {
+                        const isChecked = e.target.checked;
+                        
+                        // 1. Check or uncheck the clicked box
+                        if (isChecked) {
+                            selectedPaths.add(key);
+                        } else {
+                            selectedPaths.delete(key);
+                        }
+
+                        // 2. Cascade down: Auto-check/uncheck all nested children 
+                        Object.keys(schemaByPath).forEach(p => {
+                            if (p.startsWith(key + '.')) {
+                                if (isChecked) {
+                                    selectedPaths.add(p);
+                                } else {
+                                    selectedPaths.delete(p);
+                                }
+                                // Update the visual state of the child checkbox
+                                const childCb = document.querySelector(`input[data-path="${p}"]`);
+                                if (childCb) childCb.checked = isChecked;
+                            }
+                        });
+
+                        // 3. UI flourish - auto-open accordion if checked
+                        if (isChecked && node.hasChildren) {
+                            const childrenContainer = wrapper.querySelector('.children-container');
+                            if (childrenContainer) {
+                                childrenContainer.classList.remove('hidden');
+                                const chevron = wrapper.querySelector('button');
+                                if (chevron) chevron.style.transform = 'rotate(90deg)';
+                            }
+                        }
+
+                        updateOutput();
+                    };
+
+                    const text = document.createElement('span');
+                    text.className = `text-sm font-medium transition-colors py-1 ${node.isPopulate ? 'text-strapi-gray group-hover:text-white' : 'text-strapi-gray/70 group-hover:text-strapi-gray'}`;
+                    
+                    text.textContent = node.name;
+                    if (!node.isPopulate) {
+                         text.textContent += ' (field)';
+                         text.classList.add('italic', 'text-xs');
+                    }
+
+                    label.appendChild(checkbox);
+                    label.appendChild(text);
+                    item.appendChild(label);
+                    wrapper.appendChild(item);
+
+                    const childrenContainer = document.createElement('div');
+                    childrenContainer.className = 'children-container hidden overflow-hidden transition-all duration-200';
+                    wrapper.appendChild(childrenContainer);
+                    
+                    container.appendChild(wrapper);
+
+                    renderTree(key, childrenContainer, depth + 1);
+                });
+            }
+
+            function buildQueryObject(paths) {
+                if (paths.size === 0) return {};
+                
+                const rootFields = [];
+                const rootPopulate = {};
+
+                Array.from(paths).sort((a, b) => {
+                    const orderA = schemaByPath[a]?.order ?? 99999;
+                    const orderB = schemaByPath[b]?.order ?? 99999;
+                    return orderA - orderB;
+                }).forEach(path => {
+                    const parts = path.split('.');
+                    const nodeInfo = schemaByPath[path];
+                    const isPrimitive = nodeInfo && !nodeInfo.isPopulate;
+
+                    if (parts.length === 1) {
+                        if (isPrimitive) {
+                            rootFields.push(parts[0]);
+                        } else {
+                            if (!rootPopulate[parts[0]]) rootPopulate[parts[0]] = { populate: {}, fields: [] };
+                        }
+                    } else {
+                        let currentLevel = rootPopulate;
+                        let currentParent = null;
+
+                        for (let i = 0; i < parts.length - 1; i++) {
+                            const part = parts[i];
+                            if (!currentLevel[part]) {
+                                currentLevel[part] = { populate: {}, fields: [] };
+                            }
+                            currentParent = currentLevel[part];
+                            currentLevel = currentLevel[part].populate;
+                        }
+
+                        const lastPart = parts[parts.length - 1];
+                        if (isPrimitive) {
+                            currentParent.fields.push(lastPart);
+                        } else {
+                            if (!currentLevel[lastPart]) {
+                                currentLevel[lastPart] = { populate: {}, fields: [] };
+                            }
+                        }
+                    }
+                });
+
+                // THE FIX: Recursive cleanup strictly forbidding '*' and 'true'
+                function cleanUp(obj) {
+                    const cleaned = {};
+                    for (const key in obj) {
+                        const item = obj[key];
+                        let populatedChildren = {};
+                        
+                        if (Object.keys(item.populate).length > 0) {
+                            populatedChildren = cleanUp(item.populate);
+                        }
+                        
+                        const hasPop = Object.keys(populatedChildren).length > 0;
+                        const hasFields = item.fields.length > 0;
+
+                        // Only return this node if it actively has fields or active children.
+                        // Completely removes the fallback to '*' or 'true'.
+                        if (hasPop || hasFields) {
+                            cleaned[key] = {};
+                            if (hasPop) cleaned[key].populate = populatedChildren;
+                            if (hasFields) cleaned[key].fields = item.fields;
+                        }
+                    }
+                    return cleaned;
+                }
+
+                const finalPopulate = cleanUp(rootPopulate);
+                const result = {};
+                
+                if (rootFields.length > 0) result.fields = rootFields;
+                if (Object.keys(finalPopulate).length > 0) result.populate = finalPopulate;
+
+                return result;
+            }
+
+            // --- CORE OUTPUT LOGIC ---
+            function updateOutput() {
+                const baseUrl = baseUrlInput.value.trim() || 'https://api.mydomain.com/api/static-pages';
+                
+                const queryObj = buildQueryObject(selectedPaths);
+                const filtersObj = buildFiltersObject();
+                const combinedQuery = { ...filtersObj, ...queryObj };
+                
+                if (Object.keys(combinedQuery).length === 0) {
+                    outputUrl.textContent = baseUrl;
+                    return;
+                }
+
+                const query = qs.stringify(combinedQuery, { encode: false });
+                const finalUrl = `${baseUrl}${baseUrl.includes('?') ? '&' : '?'}${query}`;
+                
+                outputUrl.textContent = finalUrl;
+            }
+
+            // --- EVENT LISTENERS ---
+            generateBtn.addEventListener('click', () => {
+                const val = jsonInput.value.trim();
+                if (!val) return;
+                
+                try {
+                    const json = JSON.parse(val);
+                    schemaByPath = {};
+                    selectedPaths.clear();
+                    pathOrderCounter = 0; 
+                    
+                    parseJsonToSchema(json);
+                    
+                    treeContainer.innerHTML = '';
+                    renderTree('', treeContainer);
+                    
+                    treeSection.classList.remove('hidden');
+                    jsonInput.classList.remove('border-red-500', 'ring-red-500/20');
+                    jsonError.classList.add('hidden');
+                    
+                    updateOutput();
+                    treeSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                } catch (e) {
+                    jsonInput.classList.add('border-red-500', 'ring-red-500/20');
+                    jsonError.textContent = `Error: ${e.message}`;
+                    jsonError.classList.remove('hidden');
+                }
+            });
+
+            expandAllBtn.onclick = () => {
+                const containers = treeContainer.querySelectorAll('.children-container');
+                const chevrons = treeContainer.querySelectorAll('button');
+                containers.forEach(c => c.classList.remove('hidden'));
+                chevrons.forEach(ch => ch.style.transform = 'rotate(90deg)');
+            };
+
+            baseUrlInput.addEventListener('input', updateOutput);
+            
+            copyBtn.addEventListener('click', () => {
+                const text = outputUrl.textContent;
+                if (text && text.startsWith('http')) {
+                    navigator.clipboard.writeText(text).then(() => {
+                        copyToast.classList.remove('hidden');
+                        setTimeout(() => copyToast.classList.add('hidden'), 2000);
+                    });
+                }
+            });
+        </script>
+    </body>
 </html>

@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-strapi-deep: #181826;
+  --color-strapi-surface: #212134;
+  --color-strapi-purple: #4945FF;
+  --color-strapi-purple-hover: #8C4BFF;
+  --color-strapi-border: #4A4A6A;
+  --color-strapi-text: #FFFFFF;
+  --color-strapi-gray: #EAEAEF;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-strapi-deep);
+    color: var(--color-strapi-text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+}
